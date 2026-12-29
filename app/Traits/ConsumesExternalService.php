@@ -3,9 +3,20 @@
 namespace App\Traits;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 trait ConsumesExternalService{
+
+    public ?\GuzzleHttp\Client $client = null;
+
+    protected int $lastStatusCode = 200;
+
+    public function getLastStatusCode(): int
+    {
+        return $this->lastStatusCode;
+    }
 
     /***
      * Send a request to any service
@@ -14,7 +25,7 @@ trait ConsumesExternalService{
     public function performRequest($method, $requestUrl, $formParams= [], $headers= []):string
     {
 
-        $client = new Client([
+        $client = $this->client ?? new Client([
             'base_uri' => $this->baseUri
         ]);
 
@@ -22,37 +33,22 @@ trait ConsumesExternalService{
             $headers['Authorization'] = $this->secret;
         }
 
-        
-        if (isset($this->secret)) {
-            $headers['Authorization'] = $this->secret;
-        }
-
-     
         try{
-            $response =  $client->request($method, $requestUrl, 
+            $response =  $client->request($method, $requestUrl,
                 ['form_params'=> $formParams, 'headers'=>$headers ]);
 
-           
+            $this->lastStatusCode = $response->getStatusCode();
             return $response->getBody()->getContents();
 
-        }catch (RequestException $e) {
-
+        } catch (ConnectException $e) {
+            throw new HttpException(503, 'Service unavailable');
+        } catch (RequestException $e) {
             if ($e->hasResponse()) {
-                $response = $e->getResponse(); // Get the response object
-
-                // Check if the response code > 400
-                if ($response->getStatusCode() >= 400 ) {
-
-                    $responseBody = json_decode($response->getBody()->getContents(), true);
-                    return json_encode( $responseBody );
-                }
+                $response = $e->getResponse();
+                $this->lastStatusCode = $response->getStatusCode();
+                return $response->getBody()->getContents();
             }
-        }        
-
-
-
-
+            throw new HttpException(503, 'Service unavailable');
+        }
     }
-
-
 }

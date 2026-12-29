@@ -34,8 +34,9 @@ class AuthorController extends Controller
      * @return Illuminate\Http\JsonResponse
      */
     public function index()
-    {        
-        return $this->successResponse( $this->authorService->obtainAuthors() );
+    {
+        $body = $this->authorService->obtainAuthors();
+        return $this->successResponse($body, $this->authorService->getLastStatusCode());
     }
 
     /**
@@ -44,9 +45,8 @@ class AuthorController extends Controller
      */
     public function store(Request $request)
     {
-
-        return $this->successResponse($this->authorService->createAuthor($request->all(), Response::HTTP_CREATED));
-
+        $body = $this->authorService->createAuthor($request->all());
+        return $this->successResponse($body, $this->authorService->getLastStatusCode());
     }
 
     /**
@@ -55,7 +55,8 @@ class AuthorController extends Controller
      */
     public function show($author)
     {
-        return $this->successResponse($this->authorService->obtainAuthor($author));
+        $body = $this->authorService->obtainAuthor($author);
+        return $this->successResponse($body, $this->authorService->getLastStatusCode());
     }
 
     /**
@@ -64,7 +65,8 @@ class AuthorController extends Controller
      */
     public function update(Request $request, $author)
     {
-        return $this->successResponse($this->authorService->editAuthor($request->all(), $author));
+        $body = $this->authorService->editAuthor($request->all(), $author);
+        return $this->successResponse($body, $this->authorService->getLastStatusCode());
     }
 
     /**
@@ -73,7 +75,8 @@ class AuthorController extends Controller
      */
     public function destroy($author)
     {
-        return $this->successResponse($this->authorService->deleteAuthor($author));
+        $body = $this->authorService->deleteAuthor($author);
+        return $this->successResponse($body, $this->authorService->getLastStatusCode());
     }
 
 }
