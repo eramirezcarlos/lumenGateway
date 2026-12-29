@@ -1,26 +1,50 @@
-# Lumen PHP Framework
+# Lumen Gateway
 
-[![Build Status](https://travis-ci.org/laravel/lumen-framework.svg)](https://travis-ci.org/laravel/lumen-framework)
-[![Total Downloads](https://img.shields.io/packagist/dt/laravel/lumen-framework)](https://packagist.org/packages/laravel/lumen-framework)
-[![Latest Stable Version](https://img.shields.io/packagist/v/laravel/lumen-framework)](https://packagist.org/packages/laravel/lumen-framework)
-[![License](https://img.shields.io/packagist/l/laravel/lumen)](https://packagist.org/packages/laravel/lumen-framework)
+A small API gateway in PHP 8.1 and Lumen 10. It gives clients one entry point and passes their
+requests to two separate services, one for authors and one for books.
 
-Laravel Lumen is a stunningly fast PHP micro-framework for building web applications with expressive, elegant syntax. We believe development must be an enjoyable, creative experience to be truly fulfilling. Lumen attempts to take the pain out of development by easing common tasks used in the majority of web projects, such as routing, database abstraction, queueing, and caching.
+This is a practice project. It started from an online course on microservices with Lumen.
 
-> **Note:** In the years since releasing Lumen, PHP has made a variety of wonderful performance improvements. For this reason, along with the availability of [Laravel Octane](https://laravel.com/docs/octane), we no longer recommend that you begin new projects with Lumen. Instead, we recommend always beginning new projects with [Laravel](https://laravel.com).
+## How it works
 
-## Official Documentation
+1. A route in `routes/web.php` receives the request, and `RequireApiKey` checks the gateway key.
+2. `AuthorController` or `BookController` hands the request to `AuthorService` or `BookService`.
+3. The service class calls the real service over HTTP, using the `ConsumesExternalService` trait.
 
-Documentation for the framework can be found on the [Lumen website](https://lumen.laravel.com/docs).
+Before it creates a book, the gateway asks the author service whether the author exists.
 
-## Contributing
+| Routes | Passed to |
+| --- | --- |
+| `GET, POST /authors` and `GET, PUT, PATCH, DELETE /authors/{author}` | author service |
+| `GET, POST /books` and `GET, PUT, PATCH, DELETE /books/{book}` | book service |
 
-Thank you for considering contributing to Lumen! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`GET /` needs no key and only names the service.
 
-## Security Vulnerabilities
+## Setup
 
-If you discover a security vulnerability within Lumen, please send an e-mail to Taylor Otwell at taylor@laravel.com. All security vulnerabilities will be promptly addressed.
+```sh
+composer install
+cp .env.example .env
+php -S localhost:8000 -t public
+```
 
-## License
+Set these in `.env`:
 
-The Lumen framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `GATEWAY_API_KEY`: a long random value, for example from `openssl rand -hex 32`. If it is empty, the
+  gateway refuses every author and book request.
+- `AUTHORS_SERVICE_BASE_URL` and `BOOKS_SERVICE_BASE_URL`: where the two services run. They are not
+  part of this repository.
+
+Send the key with each request:
+
+```sh
+curl -H "Authorization: Bearer <your key>" http://localhost:8000/authors
+```
+
+## Tests
+
+```sh
+vendor/bin/phpunit
+```
+
+The tests don't need the author or book service to be running.
