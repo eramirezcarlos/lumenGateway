@@ -47,7 +47,8 @@ class BookController extends Controller
      */
     public function index()
     {
-        return $this->successResponse($this->bookService->obtainBooks());
+        $body = $this->bookService->obtainBooks();
+        return $this->successResponse($body, $this->bookService->getLastStatusCode());
     }
 
     /**
@@ -56,24 +57,15 @@ class BookController extends Controller
      */
     public function store(Request $request)
     {
-        
-        try {
-            $authorResponse = $this->authorService->obtainAuthor($request->author_id);
+        $authorResponse = $this->authorService->obtainAuthor($request->author_id);
+        $authorStatus = $this->authorService->getLastStatusCode();
 
-            // Check if the response contains a 404 status code
-            if ( isset(json_decode($authorResponse, true)['code'] )  && json_decode($authorResponse, true)['code'] >= 400) {
-                // The author was not found, return a 404 response
-                return $this->errorResponse(json_decode($authorResponse, true)['error'], json_decode($authorResponse, true)['code'] );                
-            }else{
-                return $this->successResponse($this->bookService->createBook($request->all(), Response::HTTP_CREATED));
-            }
-
-        } catch (HttpClientException $e) {
-            
-            return $this->errorResponse('An error occurred ' . $e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
+        if ($authorStatus >= 400) {
+            return $this->errorMessage($authorResponse, $authorStatus);
         }
 
-        
+        $body = $this->bookService->createBook($request->all());
+        return $this->successResponse($body, $this->bookService->getLastStatusCode());
     }
 
     /**
@@ -82,7 +74,8 @@ class BookController extends Controller
      */
     public function show($book)
     {
-        return $this->successResponse($this->bookService->obtainBook($book));
+        $body = $this->bookService->obtainBook($book);
+        return $this->successResponse($body, $this->bookService->getLastStatusCode());
     }
 
     /**
@@ -91,7 +84,8 @@ class BookController extends Controller
      */
     public function update(Request $request, $book)
     {
-        return $this->successResponse($this->bookService->editBook($request->all(), $book));        
+        $body = $this->bookService->editBook($request->all(), $book);
+        return $this->successResponse($body, $this->bookService->getLastStatusCode());
     }
 
     /**
@@ -100,7 +94,8 @@ class BookController extends Controller
      */
     public function destroy($book)
     {
-        return $this->successResponse($this->bookService->deleteBook($book));         
+        $body = $this->bookService->deleteBook($book);
+        return $this->successResponse($body, $this->bookService->getLastStatusCode());
     }
 
 
